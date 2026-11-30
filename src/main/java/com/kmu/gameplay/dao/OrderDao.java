@@ -17,8 +17,9 @@ public class OrderDao {
 
     public List<Order> findAll() throws SQLException {
         String sql = "SELECT o.id, o.order_no, o.playmate_id, p.nickname AS playmate_nickname, o.customer_name, "
-                + "o.appoint_time, o.hours, o.total_money, o.status, o.create_time "
+                + "o.appoint_time, o.hours, o.total_money, o.status, o.create_time, r.score AS review_score "
                 + "FROM orders o LEFT JOIN playmate p ON p.id = o.playmate_id "
+                + "LEFT JOIN review r ON r.order_id = o.id "
                 + "ORDER BY o.id DESC";
         List<Order> list = new ArrayList<Order>();
         try (Connection conn = DBUtil.getConnection();
@@ -76,6 +77,37 @@ public class OrderDao {
         o.setTotalMoney(rs.getBigDecimal("total_money"));
         o.setStatus(rs.getInt("status"));
         o.setCreateTime(rs.getTimestamp("create_time"));
+        int score = rs.getInt("review_score");
+        o.setReviewScore(rs.wasNull() ? null : Integer.valueOf(score));
         return o;
+    }
+
+    public Order findById(int id) throws SQLException {
+        String sql = "SELECT o.id, o.order_no, o.playmate_id, p.nickname AS playmate_nickname, o.customer_name, "
+                + "o.appoint_time, o.hours, o.total_money, o.status, o.create_time, r.score AS review_score "
+                + "FROM orders o LEFT JOIN playmate p ON p.id = o.playmate_id "
+                + "LEFT JOIN review r ON r.order_id = o.id WHERE o.id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        }
+    }
+
+    /**
+     * 状态流转：用 WHERE id=? AND status=? 做条件更新，返回影响行数。
+     * 返回 0 说明状态已被别人改过（连点两次只会有一次成功），由 Service 转成业务提示。
+     */
+    public int updateStatus(int id, int expectStatus, int newStatus) throws SQLException {
+        String sql = "UPDATE orders SET status = ? WHERE id = ? AND status = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, newStatus);
+            ps.setInt(2, id);
+            ps.setInt(3, expectStatus);
+            return ps.executeUpdate();
+        }
     }
 }

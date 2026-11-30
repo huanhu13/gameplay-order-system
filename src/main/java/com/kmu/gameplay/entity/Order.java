@@ -16,6 +16,7 @@ public class Order {
     private BigDecimal totalMoney;
     private Integer status;
     private Date createTime;
+    private Integer reviewScore;       // 联表带出的评价分数，null 表示未评价
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -43,6 +44,11 @@ public class Order {
 
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
+
+    public Integer getReviewScore() { return reviewScore; }
+    public void setReviewScore(Integer reviewScore) { this.reviewScore = reviewScore; }
+
+    public boolean isReviewed() { return reviewScore != null; }
 
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
